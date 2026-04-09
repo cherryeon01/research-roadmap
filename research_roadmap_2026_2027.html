@@ -1,0 +1,258 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.container { padding: 1.5rem 1rem; max-width: 900px; }
+.year-label { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 0.5rem; letter-spacing: 0.05em; }
+.timeline { position: relative; margin-bottom: 2.5rem; }
+.track { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.month-col { min-width: 130px; flex: 1; }
+.month-header { font-size: 11px; color: var(--color-text-tertiary); margin-bottom: 6px; padding: 0 4px; }
+.cards { display: flex; flex-direction: column; gap: 6px; }
+.card {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-md);
+  padding: 8px 10px;
+  cursor: pointer;
+  position: relative;
+  transition: border-color 0.15s;
+}
+.card:hover { border-color: var(--color-border-secondary); }
+.card.conf { border-left: 3px solid #7F77DD; }
+.card.paper { border-left: 3px solid #1D9E75; }
+.card.prep { border-left: 3px solid #EF9F27; }
+.card.visit { border-left: 3px solid #D4537E; }
+.card.exam { border-left: 3px solid #378ADD; }
+.card-title { font-size: 12px; font-weight: 500; color: var(--color-text-primary); }
+.card-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; line-height: 1.4; }
+.card-note { font-size: 11px; color: var(--color-text-tertiary); margin-top: 4px; font-style: italic; }
+.add-btn {
+  width: 100%;
+  padding: 6px;
+  border: 0.5px dashed var(--color-border-tertiary);
+  border-radius: var(--border-radius-md);
+  background: transparent;
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+  cursor: pointer;
+  margin-top: 4px;
+  transition: all 0.15s;
+}
+.add-btn:hover { border-color: var(--color-border-secondary); color: var(--color-text-secondary); background: var(--color-background-secondary); }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 1.5rem; }
+.leg-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--color-text-secondary); }
+.leg-dot { width: 10px; height: 10px; border-radius: 2px; }
+.modal-bg {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.3);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10;
+  border-radius: var(--border-radius-lg);
+}
+.modal {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-secondary);
+  border-radius: var(--border-radius-lg);
+  padding: 1.25rem;
+  width: 280px;
+  max-width: 90%;
+}
+.modal h3 { font-size: 14px; font-weight: 500; margin-bottom: 1rem; color: var(--color-text-primary); }
+.modal label { font-size: 12px; color: var(--color-text-secondary); display: block; margin-bottom: 3px; margin-top: 10px; }
+.modal input, .modal select, .modal textarea {
+  width: 100%; font-size: 13px; padding: 6px 8px;
+  border: 0.5px solid var(--color-border-secondary);
+  border-radius: var(--border-radius-md);
+  background: var(--color-background-secondary);
+  color: var(--color-text-primary);
+}
+.modal textarea { resize: vertical; min-height: 60px; }
+.modal-btns { display: flex; gap: 8px; margin-top: 1rem; }
+.modal-btns button { flex: 1; padding: 7px; font-size: 12px; border-radius: var(--border-radius-md); cursor: pointer; border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-primary); }
+.modal-btns button.primary { background: var(--color-background-info); border-color: var(--color-border-info); color: var(--color-text-info); }
+.delete-btn { position: absolute; top: 5px; right: 6px; font-size: 11px; color: var(--color-text-tertiary); background: none; border: none; cursor: pointer; padding: 0; display: none; }
+.card:hover .delete-btn { display: block; }
+.yr-divider { border: none; border-top: 1px solid var(--color-border-tertiary); margin: 0.5rem 0 1.5rem; }
+</style>
+
+<div class="container" id="app">
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#7F77DD"></div>학회</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#1D9E75"></div>논문</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#EF9F27"></div>준비</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#D4537E"></div>방문</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#378ADD"></div>시험/자격</div>
+  </div>
+
+  <div class="year-label">2026</div>
+  <div class="track" id="track-2026"></div>
+  <hr class="yr-divider">
+  <div class="year-label">2027</div>
+  <div class="track" id="track-2027"></div>
+</div>
+
+<div id="modal-container"></div>
+
+<script>
+const data = {
+  "2026": {
+    "~3월": [
+      { type: "conf", title: "ISSBD poster", sub: "공저자 섭외", note: "Toon, Sarah, Daniel, Danny, Yvonne, David, Staffany" }
+    ],
+    "3~6월": [
+      { type: "conf", title: "EARA Symposium", sub: "Natalie", note: "" }
+    ],
+    "6월 방학": [
+      { type: "exam", title: "IELTS", sub: "영어 자격증", note: "" },
+      { type: "exam", title: "한국사", sub: "자격증", note: "" }
+    ],
+    "9월~": [
+      { type: "paper", title: "Paper draft", sub: "Clique norm / Social goal", note: "KCI or SSCI 타깃" },
+      { type: "visit", title: "Czech research visit", sub: "데이터 수집 협의", note: "" },
+      { type: "prep", title: "데이터 사용 허락 완료", sub: "선생님 허락", note: "" }
+    ]
+  },
+  "2027": {
+    "~1월": [
+      { type: "paper", title: "논문 공저자 확정", sub: "누구를 involve할지", note: "KCI / SSCI 저널" },
+      { type: "prep", title: "Paper 주제 확정", sub: "Clique norm 등", note: "" }
+    ],
+    "6월": [
+      { type: "visit", title: "Research visit", sub: "Nijmegen", note: "" },
+      { type: "paper", title: "Submission", sub: "저널 제출", note: "" }
+    ],
+    "9월": [
+      { type: "conf", title: "ECDP", sub: "presentation", note: "" }
+    ],
+    "이후": []
+  }
+};
+
+let editTarget = null;
+let addTarget = null;
+
+function renderAll() {
+  ["2026","2027"].forEach(yr => {
+    const track = document.getElementById("track-" + yr);
+    track.innerHTML = "";
+    Object.entries(data[yr]).forEach(([month, items]) => {
+      const col = document.createElement("div");
+      col.className = "month-col";
+      col.innerHTML = `<div class="month-header">${month}</div><div class="cards" id="cards-${yr}-${month}"></div>`;
+      track.appendChild(col);
+      const cardsEl = col.querySelector(".cards");
+      items.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = `card ${item.type}`;
+        card.innerHTML = `
+          <button class="delete-btn" onclick="deleteCard('${yr}','${month}',${idx})">✕</button>
+          <div class="card-title">${item.title}</div>
+          ${item.sub ? `<div class="card-sub">${item.sub}</div>` : ""}
+          ${item.note ? `<div class="card-note">${item.note}</div>` : ""}
+        `;
+        card.addEventListener("click", (e) => {
+          if(e.target.classList.contains("delete-btn")) return;
+          openEdit(yr, month, idx);
+        });
+        cardsEl.appendChild(card);
+      });
+      const addBtn = document.createElement("button");
+      addBtn.className = "add-btn";
+      addBtn.textContent = "+ 추가";
+      addBtn.addEventListener("click", () => openAdd(yr, month));
+      cardsEl.appendChild(addBtn);
+    });
+    // add new month button
+    const addMonthBtn = document.createElement("div");
+    addMonthBtn.className = "month-col";
+    addMonthBtn.innerHTML = `<div class="month-header" style="opacity:0">+</div><button class="add-btn" style="height:60px" onclick="addMonth('${yr}')">+ 기간 추가</button>`;
+    track.appendChild(addMonthBtn);
+  });
+}
+
+function deleteCard(yr, month, idx) {
+  data[yr][month].splice(idx, 1);
+  renderAll();
+}
+
+function addMonth(yr) {
+  const name = prompt("기간 이름 입력 (예: 12월)");
+  if(name && name.trim()) {
+    data[yr][name.trim()] = [];
+    renderAll();
+  }
+}
+
+function openEdit(yr, month, idx) {
+  editTarget = {yr, month, idx};
+  const item = data[yr][month][idx];
+  showModal("edit", item);
+}
+
+function openAdd(yr, month) {
+  addTarget = {yr, month};
+  showModal("add", {type:"prep", title:"", sub:"", note:""});
+}
+
+function showModal(mode, item) {
+  const mc = document.getElementById("modal-container");
+  mc.innerHTML = `
+    <div class="modal-bg" onclick="closeModal(event)">
+      <div class="modal" onclick="event.stopPropagation()">
+        <h3>${mode==="edit" ? "항목 편집" : "항목 추가"}</h3>
+        <label>제목</label>
+        <input id="m-title" value="${item.title}" placeholder="제목">
+        <label>부제</label>
+        <input id="m-sub" value="${item.sub||''}" placeholder="부제 (선택)">
+        <label>메모</label>
+        <textarea id="m-note" placeholder="메모 (선택)">${item.note||''}</textarea>
+        <label>유형</label>
+        <select id="m-type">
+          <option value="conf" ${item.type==="conf"?"selected":""}>학회</option>
+          <option value="paper" ${item.type==="paper"?"selected":""}>논문</option>
+          <option value="prep" ${item.type==="prep"?"selected":""}>준비</option>
+          <option value="visit" ${item.type==="visit"?"selected":""}>방문</option>
+          <option value="exam" ${item.type==="exam"?"selected":""}>시험/자격</option>
+        </select>
+        <div class="modal-btns">
+          <button onclick="closeModal()">취소</button>
+          <button class="primary" onclick="saveModal('${mode}')">${mode==="edit" ? "저장" : "추가"}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function closeModal(e) {
+  if(e && e.target !== e.currentTarget) return;
+  document.getElementById("modal-container").innerHTML = "";
+  editTarget = null; addTarget = null;
+}
+
+function saveModal(mode) {
+  const title = document.getElementById("m-title").value.trim();
+  if(!title) return;
+  const obj = {
+    type: document.getElementById("m-type").value,
+    title,
+    sub: document.getElementById("m-sub").value.trim(),
+    note: document.getElementById("m-note").value.trim()
+  };
+  if(mode === "edit" && editTarget) {
+    data[editTarget.yr][editTarget.month][editTarget.idx] = obj;
+  } else if(mode === "add" && addTarget) {
+    data[addTarget.yr][addTarget.month].push(obj);
+  }
+  document.getElementById("modal-container").innerHTML = "";
+  editTarget = null; addTarget = null;
+  renderAll();
+}
+
+window.deleteCard = deleteCard;
+window.addMonth = addMonth;
+window.closeModal = closeModal;
+window.saveModal = saveModal;
+
+renderAll();
+</script>
